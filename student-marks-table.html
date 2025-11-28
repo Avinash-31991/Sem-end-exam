@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Marks - Sorting & Filtering</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; padding: 20px; background: #f5f5f5; }
+    h1 { text-align: center; margin-bottom: 20px; }
+    .container { max-width: 900px; margin: 0 auto; background: #ffffff; padding: 20px;
+      border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; align-items: center; }
+    .filters > div { display: flex; flex-direction: column; font-size: 14px; }
+    .filters label { margin-bottom: 4px; font-weight: 600; }
+    .filters select, .filters input { padding: 6px 8px; border-radius: 4px; border: 1px solid #ccc; min-width: 120px; }
+    .filters button { padding: 8px 14px; border-radius: 4px; border: none; cursor: pointer; background: #007bff;
+      color: #ffffff; font-weight: 600; margin-top: 18px; }
+    .filters button:hover { opacity: 0.9; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    thead { background: #007bff; color: #ffffff; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e0e0e0; font-size: 14px; }
+    th.sortable { cursor: pointer; user-select: none; position: relative; }
+    th.sortable span.sort-indicator { font-size: 10px; margin-left: 4px; }
+    tbody tr:nth-child(even) { background: #f9f9f9; }
+    tbody tr:hover { background: #f1f7ff; }
+    .no-results { text-align: center; padding: 15px 0; font-style: italic; color: #777; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Student Marks</h1>
+
+    <div class="filters">
+      <div><label for="subjectFilter">Filter by Subject</label>
+        <select id="subjectFilter">
+          <option value="all">All Subjects</option>
+          <option value="Math">Math</option>
+          <option value="Science">Science</option>
+          <option value="English">English</option>
+          <option value="History">History</option>
+          <option value="Computer Science">Computer Science</option>
+        </select>
+      </div>
+      <div><label for="minScore">Min Score</label><input type="number" id="minScore" placeholder="e.g. 40" /></div>
+      <div><label for="maxScore">Max Score</label><input type="number" id="maxScore" placeholder="e.g. 90" /></div>
+      <div><button id="applyFilters">Apply Filters</button></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="sortable" data-key="id">ID<span class="sort-indicator"></span></th>
+          <th class="sortable" data-key="name">Name<span class="sort-indicator"></span></th>
+          <th class="sortable" data-key="subject">Subject<span class="sort-indicator"></span></th>
+          <th class="sortable" data-key="score">Score<span class="sort-indicator"></span></th>
+          <th class="sortable" data-key="grade">Grade<span class="sort-indicator"></span></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+
+    <div id="noResults" class="no-results" style="display:none;">No records match the current filters.</div>
+  </div>
+
+<script>
+const students = [
+  { id: 1, name: "Aarav", subject: "Math", score: 92, grade: "A" },
+  { id: 2, name: "Isha", subject: "Science", score: 76, grade: "B" },
+  { id: 3, name: "Rohan", subject: "English", score: 65, grade: "C" },
+  { id: 4, name: "Sneha", subject: "History", score: 88, grade: "A" },
+  { id: 5, name: "Kiran", subject: "Computer Science", score: 94, grade: "A+" },
+  { id: 6, name: "Meera", subject: "Math", score: 54, grade: "D" },
+  { id: 7, name: "Vikram", subject: "Science", score: 81, grade: "B+" },
+  { id: 8, name: "Priya", subject: "English", score: 73, grade: "B" },
+  { id: 9, name: "Arjun", subject: "History", score: 60, grade: "C" },
+  { id: 10, name: "Divya", subject: "Computer Science", score: 89, grade: "A" }
+];
+
+let currentSort = { key: null, direction: "asc" };
+
+const tableBody = document.getElementById("tableBody");
+const noResults = document.getElementById("noResults");
+const subjectSel = document.getElementById("subjectFilter");
+const minScore = document.getElementById("minScore");
+const maxScore = document.getElementById("maxScore");
+const applyBtn = document.getElementById("applyFilters");
+const headers = document.querySelectorAll("th.sortable");
+
+function renderTable(data) {
+  tableBody.innerHTML = "";
+  if (data.length === 0) { noResults.style.display = "block"; return; }
+  noResults.style.display = "none";
+  data.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${r.id}</td><td>${r.name}</td><td>${r.subject}</td><td>${r.score}</td><td>${r.grade}</td>`;
+    tableBody.appendChild(tr);
+  });
+}
+
+function filterData() {
+  const subj = subjectSel.value;
+  const min = minScore.value ? Number(minScore.value) : null;
+  const maxv = maxScore.value ? Number(maxScore.value) : null;
+  return students.filter(r => {
+    if (subj !== "all" && r.subject !== subj) return false;
+    if (min !== null && r.score < min) return false;
+    if (maxv !== null && r.score > maxv) return false;
+    return true;
+  });
+}
+
+function sortData(data) {
+  const { key, direction } = currentSort;
+  if (!key) return data;
+  return [...data].sort((a,b) => {
+    let x = typeof a[key] === "string" ? a[key].toLowerCase() : a[key];
+    let y = typeof b[key] === "string" ? b[key].toLowerCase() : b[key];
+    return direction === "asc" ? (x > y ? 1 : -1) : (x < y ? 1 : -1);
+  });
+}
+
+function updateTable() {
+  const f = filterData();
+  const s = sortData(f);
+  renderTable(s);
+}
+
+headers.forEach(h => {
+  h.addEventListener("click", () => {
+    const key = h.dataset.key;
+    currentSort.direction = currentSort.key === key && currentSort.direction === "asc" ? "desc" : "asc";
+    currentSort.key = key;
+    updateTable();
+  });
+});
+
+applyBtn.addEventListener("click", updateTable);
+
+updateTable();
+</script>
+</body>
+</html>
